@@ -13,14 +13,22 @@ import BotIcon from "../icons/bot.svg";
 import { getClientConfig } from "../config/client";
 import { PasswordInput } from "./ui-lib";
 import LeftIcon from "@/app/icons/left.svg";
-import { safeLocalStorage } from "@/app/utils";
+// 移除safeLocalStorage导入，使用内联函数
 import {
   trackSettingsPageGuideToCPaymentClick,
   trackAuthorizationPageButtonToCPaymentClick,
 } from "../utils/auth-settings-events";
 import clsx from "clsx";
 
-const storage = safeLocalStorage();
+// 直接在这里创建localStorage包装器，避免服务器端问题
+const getLocalStorage = () => {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
 
 export function AuthPage() {
   const navigate = useNavigate();
@@ -131,15 +139,18 @@ function TopBanner() {
   const [isVisible, setIsVisible] = useState(true);
   const isMobile = useMobileScreen();
   useEffect(() => {
-    // 检查 localStorage 中是否有标记
-    const bannerDismissed = storage.getItem("bannerDismissed");
-    // 如果标记不存在，存储默认值并显示横幅
-    if (!bannerDismissed) {
-      storage.setItem("bannerDismissed", "false");
-      setIsVisible(true); // 显示横幅
-    } else if (bannerDismissed === "true") {
-      // 如果标记为 "true"，则隐藏横幅
-      setIsVisible(false);
+    const storage = getLocalStorage();
+    if (storage) {
+      // 检查 localStorage 中是否有标记
+      const bannerDismissed = storage.getItem("bannerDismissed");
+      // 如果标记不存在，存储默认值并显示横幅
+      if (!bannerDismissed) {
+        storage.setItem("bannerDismissed", "false");
+        setIsVisible(true); // 显示横幅
+      } else if (bannerDismissed === "true") {
+        // 如果标记为 "true"，则隐藏横幅
+        setIsVisible(false);
+      }
     }
   }, []);
 
@@ -153,7 +164,10 @@ function TopBanner() {
 
   const handleClose = () => {
     setIsVisible(false);
-    storage.setItem("bannerDismissed", "true");
+    const storage = getLocalStorage();
+    if (storage) {
+      storage.setItem("bannerDismissed", "true");
+    }
   };
 
   if (!isVisible) {

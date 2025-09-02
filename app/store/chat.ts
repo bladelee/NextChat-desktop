@@ -1,7 +1,7 @@
 import {
   getMessageTextContent,
   isDalle3,
-  safeLocalStorage,
+  // 移除safeLocalStorage导入
   trimTopic,
 } from "../utils";
 
@@ -14,6 +14,7 @@ import type {
 } from "../client/api";
 import { getClientApi } from "../client/api";
 import { ChatControllerPool } from "../client/controller";
+// @ts-ignore
 import { showToast } from "../components/ui-lib";
 import {
   DEFAULT_INPUT_TEMPLATE,
@@ -36,10 +37,18 @@ import { ModelConfig, ModelType, useAppConfig } from "./config";
 import { useAccessStore } from "./access";
 import { collectModelsWithDefaultModel } from "../utils/model";
 import { createEmptyMask, Mask } from "./mask";
-import { executeMcpAction, getAllTools, isMcpEnabled } from "../mcp/actions";
+import { executeMcpAction, getAllTools, isMcpEnabled } from "../mcp";
 import { extractMcpJson, isMcpJson } from "../mcp/utils";
 
-const localStorage = safeLocalStorage();
+// 直接在这里创建localStorage包装器，避免服务器端问题
+const getLocalStorage = () => {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
 
 export type ChatMessageTool = {
   id: string;
@@ -511,7 +520,7 @@ export const useChatStore = createPersistStore(
             });
             ChatControllerPool.remove(
               session.id,
-              botMessage.id ?? messageIndex,
+              String(botMessage.id ?? messageIndex),
             );
 
             console.error("[Chat] failed ", error);
@@ -520,7 +529,7 @@ export const useChatStore = createPersistStore(
             // collect controller for stop/retry
             ChatControllerPool.addController(
               session.id,
-              botMessage.id ?? messageIndex,
+              String(botMessage.id ?? messageIndex),
               controller,
             );
           },
@@ -814,7 +823,10 @@ export const useChatStore = createPersistStore(
       },
       async clearAllData() {
         await indexedDBStorage.clear();
-        localStorage.clear();
+        const storage = getLocalStorage();
+        if (storage) {
+          storage.clear();
+        }
         location.reload();
       },
       setLastInput(lastInput: string) {

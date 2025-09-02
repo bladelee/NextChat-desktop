@@ -17,9 +17,8 @@ const DANGER_CONFIG = {
   visionModels: serverConfig.visionModels,
 };
 
-declare global {
-  type DangerConfig = typeof DANGER_CONFIG;
-}
+// 导出类型而不是全局声明
+export type DangerConfig = typeof DANGER_CONFIG;
 
 async function handle() {
   return NextResponse.json(DANGER_CONFIG);

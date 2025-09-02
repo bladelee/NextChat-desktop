@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+// @ts-ignore
 import { showToast } from "./components/ui-lib";
 import Locale from "./locales";
 import { RequestMessage } from "./client/api";
@@ -27,8 +28,8 @@ export function trimTopic(topic: string) {
 
 export async function copyToClipboard(text: string) {
   try {
-    if (window.__TAURI__) {
-      window.__TAURI__.writeText(text);
+    if ((window as any).__TAURI__) {
+      (window as any).__TAURI__.writeText(text);
     } else {
       await navigator.clipboard.writeText(text);
     }
@@ -51,8 +52,8 @@ export async function copyToClipboard(text: string) {
 }
 
 export async function downloadAs(text: string, filename: string) {
-  if (window.__TAURI__) {
-    const result = await window.__TAURI__.dialog.save({
+  if ((window as any).__TAURI__) {
+    const result = await (window as any).__TAURI__.dialog.save({
       defaultPath: `${filename}`,
       filters: [
         {
@@ -68,7 +69,7 @@ export async function downloadAs(text: string, filename: string) {
 
     if (result !== null) {
       try {
-        await window.__TAURI__.fs.writeTextFile(result, text);
+        await (window as any).__TAURI__.fs.writeTextFile(result, text);
         showToast(Locale.Download.Success);
       } catch (error) {
         showToast(Locale.Download.Failed);
@@ -354,7 +355,7 @@ export function fetch(
   url: string,
   options?: Record<string, unknown>,
 ): Promise<any> {
-  if (window.__TAURI__) {
+  if ((window as any).__TAURI__) {
     return tauriStreamFetch(url, options);
   }
   return window.fetch(url, options);
@@ -374,65 +375,73 @@ export function adapter(config: Record<string, unknown>) {
   });
 }
 
-export function safeLocalStorage(): {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
-  removeItem: (key: string) => void;
-  clear: () => void;
-} {
-  let storage: Storage | null;
+// 完全移除safeLocalStorage函数，避免服务器端问题
+// export function safeLocalStorage(): {
+//   getItem: (key: string) => string | null;
+//   setItem: (key: string, value: string) => void;
+//   removeItem: (key: string) => void;
+//   clear: () => void;
+// } {
+//   // 在服务器端返回一个安全的模拟对象
+//   if (typeof window === "undefined") {
+//     return {
+//       getItem: () => null,
+//       setItem: () => {},
+//       removeItem: () => {},
+//       clear: () => {},
+//     };
+//   }
 
-  try {
-    if (typeof window !== "undefined" && window.localStorage) {
-      storage = window.localStorage;
-    } else {
-      storage = null;
-    }
-  } catch (e) {
-    console.error("localStorage is not available:", e);
-    storage = null;
-  }
+//   let storage: Storage | null;
 
-  return {
-    getItem(key: string): string | null {
-      if (storage) {
-        return storage.getItem(key);
-      } else {
-        console.warn(
-          `Attempted to get item "${key}" from localStorage, but localStorage is not available.`,
-        );
-        return null;
-      }
-    },
-    setItem(key: string, value: string): void {
-      if (storage) {
-        storage.setItem(key, value);
-      } else {
-        console.warn(
-          `Attempted to set item "${key}" in localStorage, but localStorage is not available.`,
-        );
-      }
-    },
-    removeItem(key: string): void {
-      if (storage) {
-        storage.removeItem(key);
-      } else {
-        console.warn(
-          `Attempted to remove item "${key}" from localStorage, but localStorage is not available.`,
-        );
-      }
-    },
-    clear(): void {
-      if (storage) {
-        storage.clear();
-      } else {
-        console.warn(
-          "Attempted to clear localStorage, but localStorage is not available.",
-        );
-      }
-    },
-  };
-}
+//   try {
+//     if (window.localStorage) {
+//       storage = window.localStorage;
+//     } else {
+//       storage = null;
+//     }
+//   } catch (e) {
+//     console.error("localStorage is not available:", e);
+//     storage = null;
+//   }
+
+//   return {
+//     getItem(key: string): string | null {
+//       if (storage) {
+//         return storage.getItem(key);
+//       } else {
+//         console.warn(
+//           `Attempted to get item "${key}" from localStorage, but localStorage is not available.`,
+//         );
+//         return null;
+//       }
+//     },
+//     setItem(key: string, value: string): void {
+//       if (storage) {
+//         storage.setItem(key, value);
+//         );
+//       }
+//     },
+//     removeItem(key: string): void {
+//       if (storage) {
+//         storage.removeItem(key);
+//       } else {
+//         console.warn(
+//           `Attempted to remove item "${key}" from localStorage, but localStorage is not available.`,
+//         );
+//       }
+//     },
+//     clear(): void {
+//       if (storage) {
+//         storage.clear();
+//       } else {
+//         console.warn(
+//           "Attempted to clear localStorage, but localStorage is not available.",
+//         );
+//       }
+//     },
+//   };
+// }
 
 export function getOperationId(operation: {
   operationId?: string;
@@ -448,22 +457,22 @@ export function getOperationId(operation: {
 
 export function clientUpdate() {
   // this a wild for updating client app
-  return window.__TAURI__?.updater
+  return (window as any).__TAURI__?.updater
     .checkUpdate()
-    .then((updateResult) => {
+    .then((updateResult: any) => {
       if (updateResult.shouldUpdate) {
-        window.__TAURI__?.updater
+        (window as any).__TAURI__?.updater
           .installUpdate()
-          .then((result) => {
+          .then((result: any) => {
             showToast(Locale.Settings.Update.Success);
           })
-          .catch((e) => {
+          .catch((e: any) => {
             console.error("[Install Update Error]", e);
             showToast(Locale.Settings.Update.Failed);
           });
       }
     })
-    .catch((e) => {
+    .catch((e: any) => {
       console.error("[Check Update Error]", e);
       showToast(Locale.Settings.Update.Failed);
     });

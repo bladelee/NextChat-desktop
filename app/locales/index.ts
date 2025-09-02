@@ -19,12 +19,20 @@ import ar from "./ar";
 import bn from "./bn";
 import sk from "./sk";
 import { merge } from "../utils/merge";
-import { safeLocalStorage } from "@/app/utils";
+// 移除safeLocalStorage导入，使用内联函数
 
 import type { LocaleType } from "./cn";
 export type { LocaleType, PartialLocaleType } from "./cn";
 
-const localStorage = safeLocalStorage();
+// 直接在这里创建localStorage包装器，避免服务器端问题
+const getLocalStorage = () => {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
 
 const ALL_LANGS = {
   cn,
@@ -88,11 +96,15 @@ merge(fallbackLang, targetLang);
 export default fallbackLang as LocaleType;
 
 function getItem(key: string) {
-  return localStorage.getItem(key);
+  const storage = getLocalStorage();
+  return storage?.getItem(key) || null;
 }
 
 function setItem(key: string, value: string) {
-  localStorage.setItem(key, value);
+  const storage = getLocalStorage();
+  if (storage) {
+    storage.setItem(key, value);
+  }
 }
 
 function getLanguage() {

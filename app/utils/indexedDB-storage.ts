@@ -1,16 +1,26 @@
 import { StateStorage } from "zustand/middleware";
 import { get, set, del, clear } from "idb-keyval";
-import { safeLocalStorage } from "@/app/utils";
+// 移除safeLocalStorage导入，使用内联函数
 
-const localStorage = safeLocalStorage();
+// 直接在这里创建localStorage包装器，避免服务器端问题
+const getLocalStorage = () => {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
 
 class IndexedDBStorage implements StateStorage {
   public async getItem(name: string): Promise<string | null> {
     try {
-      const value = (await get(name)) || localStorage.getItem(name);
+      const storage = getLocalStorage();
+      const value = (await get(name)) || storage?.getItem(name) || null;
       return value;
     } catch (error) {
-      return localStorage.getItem(name);
+      const storage = getLocalStorage();
+      return storage?.getItem(name) || null;
     }
   }
 
@@ -23,7 +33,10 @@ class IndexedDBStorage implements StateStorage {
       }
       await set(name, value);
     } catch (error) {
-      localStorage.setItem(name, value);
+      const storage = getLocalStorage();
+      if (storage) {
+        storage.setItem(name, value);
+      }
     }
   }
 
@@ -31,7 +44,10 @@ class IndexedDBStorage implements StateStorage {
     try {
       await del(name);
     } catch (error) {
-      localStorage.removeItem(name);
+      const storage = getLocalStorage();
+      if (storage) {
+        storage.removeItem(name);
+      }
     }
   }
 
@@ -39,7 +55,10 @@ class IndexedDBStorage implements StateStorage {
     try {
       await clear();
     } catch (error) {
-      localStorage.clear();
+      const storage = getLocalStorage();
+      if (storage) {
+        storage.clear();
+      }
     }
   }
 }

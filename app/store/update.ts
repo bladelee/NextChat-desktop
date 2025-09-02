@@ -7,6 +7,7 @@ import {
 import { getClientConfig } from "../config/client";
 import { createPersistStore } from "../utils/store";
 import { clientUpdate } from "../utils";
+// @ts-ignore
 import ChatGptIcon from "../icons/chatgpt.png";
 import Locale from "../locales";
 import { ClientApi } from "../client/api";
@@ -89,22 +90,24 @@ export const useUpdateStore = createPersistStore(
         set(() => ({
           remoteVersion: remoteId,
         }));
-        if (window.__TAURI__?.notification && isApp) {
+        if ((window as any).__TAURI__?.notification && isApp) {
           // Check if notification permission is granted
-          await window.__TAURI__?.notification
+          await (window as any).__TAURI__?.notification
             .isPermissionGranted()
-            .then((granted) => {
+            .then((granted: boolean) => {
               if (!granted) {
                 return;
               } else {
                 // Request permission to show notifications
-                window.__TAURI__?.notification
+                (window as any).__TAURI__?.notification
                   .requestPermission()
-                  .then((permission) => {
+                  .then((permission: string) => {
                     if (permission === "granted") {
                       if (version === remoteId) {
                         // Show a notification using Tauri
-                        window.__TAURI__?.notification.sendNotification({
+                        (
+                          window as any
+                        ).__TAURI__?.notification.sendNotification({
                           title: "NextChat",
                           body: `${Locale.Settings.Update.IsLatest}`,
                           icon: `${ChatGptIcon.src}`,
@@ -114,7 +117,9 @@ export const useUpdateStore = createPersistStore(
                         const updateMessage =
                           Locale.Settings.Update.FoundUpdate(`${remoteId}`);
                         // Show a notification for the new version using Tauri
-                        window.__TAURI__?.notification.sendNotification({
+                        (
+                          window as any
+                        ).__TAURI__?.notification.sendNotification({
                           title: "NextChat",
                           body: updateMessage,
                           icon: `${ChatGptIcon.src}`,

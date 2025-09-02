@@ -16,7 +16,7 @@ import {
   LLMModel,
   SpeechOptions,
 } from "../api";
-import { getClientConfig } from "@/app/config/client";
+import { getClientConfig, getBasePath } from "@/app/config/client";
 import {
   getMessageTextContent,
   getMessageTextContentWithoutThinking,
@@ -40,7 +40,13 @@ export class DeepSeekApi implements LLMApi {
     if (baseUrl.length === 0) {
       const isApp = !!getClientConfig()?.isApp;
       const apiPath = ApiPath.DeepSeek;
-      baseUrl = isApp ? DEEPSEEK_BASE_URL : apiPath;
+      // 在Electron环境中使用配置的基础路径
+      const basePath = getBasePath();
+      if (basePath) {
+        baseUrl = basePath + apiPath;
+      } else {
+        baseUrl = isApp ? DEEPSEEK_BASE_URL : apiPath;
+      }
     }
 
     if (baseUrl.endsWith("/")) {

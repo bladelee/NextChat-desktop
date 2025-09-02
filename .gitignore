@@ -1,5 +1,11 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
+*.js
+*.d.ts
+*.map
+/release
+*.md
+
 # dependencies
 /node_modules
 /.pnp

@@ -259,8 +259,8 @@ export const useAccessStore = createPersistStore(
           ...getHeaders(),
         },
       })
-        .then((res) => res.json())
-        .then((res) => {
+        .then((res: Response) => res.json())
+        .then((res: any) => {
           const defaultModel = res.defaultModel ?? "";
           if (defaultModel !== "") {
             const [model, providerName] = getModelProvider(defaultModel);
@@ -270,7 +270,7 @@ export const useAccessStore = createPersistStore(
 
           return res;
         })
-        .then((res: DangerConfig) => {
+        .then((res: any) => {
           console.log("[Config] got config from server", res);
           set(() => ({ ...res }));
         })

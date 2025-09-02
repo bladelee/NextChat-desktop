@@ -1,0 +1,117 @@
+{
+  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  "productName": "NextChat",
+  "appId": "com.nextchat.app",
+  "asar": true,
+  "directories": {
+    "output": "release",
+    "buildResources": "build"
+  },
+  "files": [
+    "electron/**/*",
+    "out/**/*",
+    "node_modules/**/*",
+    "package.json"
+  ],
+  "extraResources": [
+    {
+      "from": "public",
+      "to": "public"
+    }
+  ],
+  "protocols": [
+    {
+      "name": "NextChat Protocol",
+      "schemes": ["nextchat"]
+    }
+  ],
+  "icon": "public/icon.png",
+  "mac": {
+    "icon": "public/icon.icns",
+    "artifactName": "${productName}_${os}_${arch}.${ext}",
+    "target": ["dmg", "zip"],
+    "category": "public.app-category.productivity",
+    "hardenedRuntime": true,
+    "gatekeeperAssess": false,
+    "notarize": false,
+    "extendInfo": {
+      "CFBundleURLTypes": [
+        {
+          "CFBundleURLName": "com.nextchat.app",
+          "CFBundleURLSchemes": ["nextchat"]
+        }
+      ]
+    }
+  },
+  "win": {
+    "icon": "public/icon.ico",
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64", "ia32"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64", "ia32"]
+      }
+    ],
+    "artifactName": "${productName}_${os}_${arch}.${ext}",
+    "requestedExecutionLevel": "asInvoker"
+  },
+  "linux": {
+    "icon": "public/icon.png",
+    "target": [
+      {
+        "target": "AppImage",
+        "arch": ["x64", "ia32", "armv7l", "arm64"]
+      },
+      {
+        "target": "deb",
+        "arch": ["x64", "ia32", "armv7l", "arm64"]
+      },
+      {
+        "target": "rpm",
+        "arch": ["x64", "ia32", "armv7l", "arm64"]
+      },
+      {
+        "target": "snap",
+        "arch": ["x64"]
+      }
+    ],
+    "artifactName": "${productName}_${os}_${arch}.${ext}",
+    "category": "Utility"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowElevation": true,
+    "allowToChangeInstallationDirectory": true,
+    "deleteAppDataOnUninstall": false,
+    "installerIcon": "public/icon.ico",
+    "uninstallerIcon": "public/icon.ico",
+    "installerHeaderIcon": "public/icon.ico",
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "NextChat"
+  },
+  "appImage": {
+    "artifactName": "${productName}_${os}_${arch}.${ext}"
+  },
+  "deb": {
+    "depends": ["gconf2", "gconf-service", "libnotify4", "libxtst6", "libnss3"]
+  },
+  "rpm": {
+    "depends": ["libnotify", "libxtst", "nss"]
+  },
+  "snap": {
+    "summary": "NextChat - AI Chat Application",
+    "description": "A modern AI chat application supporting multiple AI models",
+    "confinement": "strict",
+    "grade": "stable"
+  },
+  "publish": {
+    "provider": "github",
+    "owner": "ChatGPTNextWeb",
+    "repo": "ChatGPT-Next-Web"
+  }
+}

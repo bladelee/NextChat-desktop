@@ -20,7 +20,7 @@ import {
   MultimodalContent,
   MultimodalContentForAlibaba,
 } from "../api";
-import { getClientConfig } from "@/app/config/client";
+import { getClientConfig, getBasePath } from "@/app/config/client";
 import {
   getMessageTextContent,
   getMessageTextContentWithoutThinking,
@@ -70,7 +70,13 @@ export class QwenApi implements LLMApi {
 
     if (baseUrl.length === 0) {
       const isApp = !!getClientConfig()?.isApp;
-      baseUrl = isApp ? ALIBABA_BASE_URL : ApiPath.Alibaba;
+      // 在Electron环境中使用配置的基础路径
+      const basePath = getBasePath();
+      if (basePath) {
+        baseUrl = basePath + ApiPath.Alibaba;
+      } else {
+        baseUrl = isApp ? ALIBABA_BASE_URL : ApiPath.Alibaba;
+      }
     }
 
     if (baseUrl.endsWith("/")) {

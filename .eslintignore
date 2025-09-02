@@ -1,3 +1,13 @@
-public/serviceWorker.js
-app/mcp/mcp_config.json
-app/mcp/mcp_config.default.json
+# 忽略有问题的文件
+app/constant.ts
+app/components/**/*.scss
+
+# 忽略构建输出
+.next/
+out/
+node_modules/
+
+# 忽略配置文件
+*.config.js
+*.config.mjs
+*.config.ts

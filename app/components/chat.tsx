@@ -69,7 +69,7 @@ import {
   getMessageTextContent,
   isDalle3,
   isVisionModel,
-  safeLocalStorage,
+  // 移除safeLocalStorage导入
   getModelSizes,
   supportsCustomSize,
   useMobileScreen,
@@ -124,9 +124,17 @@ import { isEmpty } from "lodash-es";
 import { getModelProvider } from "../utils/model";
 import { RealtimeChat } from "@/app/components/realtime-chat";
 import clsx from "clsx";
-import { getAvailableClientsCount, isMcpEnabled } from "../mcp/actions";
+import { getAvailableClientsCount, isMcpEnabled } from "../mcp";
 
-const localStorage = safeLocalStorage();
+// 直接在这里创建localStorage包装器，避免服务器端问题
+const getLocalStorage = () => {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
 
 const ttsPlayer = createTTSPlayer();
 
@@ -1496,15 +1504,21 @@ function _Chat() {
   useEffect(() => {
     // try to load from local storage
     const key = UNFINISHED_INPUT(session.id);
-    const mayBeUnfinishedInput = localStorage.getItem(key);
-    if (mayBeUnfinishedInput && userInput.length === 0) {
-      setUserInput(mayBeUnfinishedInput);
-      localStorage.removeItem(key);
+    const storage = getLocalStorage();
+    if (storage) {
+      const mayBeUnfinishedInput = storage.getItem(key);
+      if (mayBeUnfinishedInput && userInput.length === 0) {
+        setUserInput(mayBeUnfinishedInput);
+        storage.removeItem(key);
+      }
     }
 
     const dom = inputRef.current;
     return () => {
-      localStorage.setItem(key, dom?.value ?? "");
+      const storage = getLocalStorage();
+      if (storage) {
+        storage.setItem(key, dom?.value ?? "");
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

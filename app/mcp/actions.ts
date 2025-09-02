@@ -99,60 +99,47 @@ export async function getAllTools() {
 }
 
 // 初始化单个客户端
-async function initializeSingleClient(
+export async function initializeSingleClient(
   clientId: string,
   serverConfig: ServerConfig,
 ) {
-  // 如果服务器状态是暂停，则不初始化
-  if (serverConfig.status === "paused") {
-    logger.info(`Skipping initialization for paused client [${clientId}]`);
-    return;
-  }
+  try {
+    logger.info(`Initializing client [${clientId}]`);
+    const client = await createClient(clientId, serverConfig);
+    const tools = await listTools(client);
 
-  logger.info(`Initializing client [${clientId}]...`);
-
-  // 先设置初始化状态
-  clientsMap.set(clientId, {
-    client: null,
-    tools: null,
-    errorMsg: null, // null 表示正在初始化
-  });
-
-  // 异步初始化
-  createClient(clientId, serverConfig)
-    .then(async (client) => {
-      const tools = await listTools(client);
-      logger.info(
-        `Supported tools for [${clientId}]: ${JSON.stringify(tools, null, 2)}`,
-      );
-      clientsMap.set(clientId, { client, tools, errorMsg: null });
-      logger.success(`Client [${clientId}] initialized successfully`);
-    })
-    .catch((error) => {
-      clientsMap.set(clientId, {
-        client: null,
-        tools: null,
-        errorMsg: error instanceof Error ? error.message : String(error),
-      });
-      logger.error(`Failed to initialize client [${clientId}]: ${error}`);
+    clientsMap.set(clientId, {
+      client,
+      tools,
+      errorMsg: null,
     });
+
+    logger.info(`Client [${clientId}] initialized successfully`);
+    return { client, tools };
+  } catch (error) {
+    logger.error(`Failed to initialize client [${clientId}]: ${error}`);
+    clientsMap.set(clientId, {
+      client: null,
+      tools: null,
+      errorMsg: error instanceof Error ? error.message : String(error),
+    });
+    throw error;
+  }
 }
 
-// 初始化系统
+// 初始化 MCP 系统
 export async function initializeMcpSystem() {
-  logger.info("MCP Actions starting...");
   try {
-    // 检查是否已有活跃的客户端
-    if (clientsMap.size > 0) {
-      logger.info("MCP system already initialized, skipping...");
-      return;
+    logger.info("Initializing MCP system...");
+    const config = await getMcpConfigFromFile();
+
+    for (const [clientId, serverConfig] of Object.entries(config.mcpServers)) {
+      if (serverConfig.status !== "paused") {
+        await initializeSingleClient(clientId, serverConfig);
+      }
     }
 
-    const config = await getMcpConfigFromFile();
-    // 初始化所有客户端
-    for (const [clientId, serverConfig] of Object.entries(config.mcpServers)) {
-      await initializeSingleClient(clientId, serverConfig);
-    }
+    logger.info("MCP system initialized successfully");
     return config;
   } catch (error) {
     logger.error(`Failed to initialize MCP system: ${error}`);
@@ -160,29 +147,27 @@ export async function initializeMcpSystem() {
   }
 }
 
-// 添加服务器
-export async function addMcpServer(clientId: string, config: ServerConfig) {
+// 添加 MCP 服务器
+export async function addMcpServer(
+  clientId: string,
+  serverConfig: ServerConfig,
+) {
   try {
-    const currentConfig = await getMcpConfigFromFile();
-    const isNewServer = !(clientId in currentConfig.mcpServers);
-
-    // 如果是新服务器，设置默认状态为 active
-    if (isNewServer && !config.status) {
-      config.status = "active";
-    }
+    logger.info(`Adding MCP server [${clientId}]`);
+    const config = await getMcpConfigFromFile();
 
     const newConfig = {
-      ...currentConfig,
+      ...config,
       mcpServers: {
-        ...currentConfig.mcpServers,
-        [clientId]: config,
+        ...config.mcpServers,
+        [clientId]: serverConfig,
       },
     };
+
     await updateMcpConfig(newConfig);
 
-    // 只有新服务器或状态为 active 的服务器才初始化
-    if (isNewServer || config.status === "active") {
-      await initializeSingleClient(clientId, config);
+    if (serverConfig.status !== "paused") {
+      await initializeSingleClient(clientId, serverConfig);
     }
 
     return newConfig;
